@@ -1105,6 +1105,7 @@ const calendarMonthNames = [
                             <option value=""></option>
                             <option value="INACTIVE">Inactive</option>
                             <option value="MOVED OUT">Moved Out</option>
+                            <option value="RP/MOVED IN">Moved In</option>
                             <option value="MOVED IN">Moved In</option>
                             <option value="NEW UBP">New UBP</option>
                             <option value="REACTIVATED">Reactivated</option>
@@ -1316,7 +1317,7 @@ function renderListbox(filter = "", category = "ACTIVE PUBLISHERS") {
             const studies = Number(r.BS || r.Studies || 0);
 
             const remarkStr = String(r.REMARKS || r.Remarks || "").trim().toUpperCase();
-            const isRP = remarkStr === "RP" || remarkStr.startsWith("RP ");
+            const isRP = remarkStr === "RP" || remarkStr.startsWith("RP ") || remarkStr === "RP/MOVED IN";
             const isAux = isTrueMarker(r.AUX ?? r.aux ?? r.AuxPioneer ?? r.Aux);
             const hasMinistryFlag = isTrueMarker(r.MINISTRY || r.Ministry);
             const isReporting = hasMinistryFlag || hours > 0 || studies > 0 || isAux || isRP;
@@ -3307,7 +3308,7 @@ function getIrregularPublisherIds(targetMonthIndex) {
     };
 
     // Keywords in REMARKS that mark a publisher's starting month
-    const startKeywords = ["NEW UPB", "NEW UBP", "NEW", "RETURNED", "REACTIVATED", "MOVED IN"];
+    const startKeywords = ["NEW UPB", "NEW UBP", "NEW", "RETURNED", "REACTIVATED", "MOVED IN", "RP/MOVED IN"];
 
     const isStartRemark = (remarkStr) => {
         if (!remarkStr) return false;
@@ -3334,7 +3335,7 @@ function getIrregularPublisherIds(targetMonthIndex) {
             const hours = Number(r.HRS || r.Hours || 0);
             const studies = Number(r.BS || r.Studies || 0);
             const remarkStr = String(r.REMARKS || r.Remarks || "").trim();
-            const isRP = remarkStr.toUpperCase() === "RP" || remarkStr.toUpperCase().startsWith("RP ");
+            const isRP = remarkStr.toUpperCase() === "RP" || remarkStr.toUpperCase().startsWith("RP ") || remarkStr.toUpperCase() === "RP/MOVED IN";
             const isAux = isTrueMarker(r.AUX ?? r.aux ?? r.AuxPioneer ?? r.Aux);
             const hasMinistryFlag = isTrueMarker(r.MINISTRY || r.Ministry);
 
@@ -4175,11 +4176,13 @@ updateMobileBar(null);
 
 
 // ===== remark chip (same look and labels as the Current Month Entry page) =====
+// REM_FLAGS
 const REM_FLAGS = {
-  'NEW UBP': ['UBP','start'], 'MOVED IN': ['IN','start'], 'REACTIVATED': ['REACT','start'], 'REINSTATED': ['REINST','start'],
+  'NEW UBP': ['UBP','start'], 'MOVED IN': ['IN','start'], 'RP/MOVED IN': ['IN','start'], 'REACTIVATED': ['REACT','start'], 'REINSTATED': ['REINST','start'],
   'RP': ['RP','pioneer'], 'SP': ['SP','pioneer'],
   'INACTIVE': ['INACT','end'], 'MOVED OUT': ['OUT','end'], 'DISQUALIFIED': ['DQ','end'], 'REMOVED': ['REM','end']
 };
+
 function refreshRemChip(m) {
   const sel = document.getElementById(`${m.id}-select`), chip = sel && sel.closest('.rem-chip');
   if (!chip) return;
