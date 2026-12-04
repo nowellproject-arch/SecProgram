@@ -587,9 +587,14 @@ body.bg-slate-200\/70,
 const $ = id => document.getElementById(id);
 const MON = ['Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'];
 const MFULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const FLAG = {'NEW UBP':['UBP','start'],'MOVED IN':['IN','start'],'REACTIVATED':['REACT','start'],'REINSTATED':['REINST','start'],
+
+// FLAG: add the RP/MOVED IN entry
+const FLAG = {'NEW UBP':['UBP','start'],'MOVED IN':['IN','start'],'RP/MOVED IN':['IN','start'],'REACTIVATED':['REACT','start'],'REINSTATED':['REINST','start'],
   'RP':['RP','pioneer'],'SP':['SP','pioneer'],'INACTIVE':['INACT','end'],'MOVED OUT':['OUT','end'],'DISQUALIFIED':['DQ','end'],'REMOVED':['REM','end']};
-const OPTS = '<option value=""></option>' + Object.keys(FLAG).map(k => `<option value="${k}">${k}</option>`).join('');
+
+
+const OPTS = '<option value=""></option>' + Object.keys(FLAG).map(k => `<option value="${k}">${k.replace(/\b(\w)(\w*)/g, (_, a, b) => a + b.toLowerCase()).replace('Rp', 'RP').replace('Ubp', 'UBP')}</option>`).join('');
+
 const T = v => ['1','TRUE','YES','Y','?','-1'].includes(String(v ?? '').trim().toUpperCase());
 const num = (y, i) => 26 + (y - 2012) * 12 + i;                    // same month NUMBER formula as the desktop page
 const isActivePub = p => !String(p.Status || '').trim() || String(p.Status).trim().toLowerCase() === 'active';
@@ -903,12 +908,13 @@ function repSets() {
   return s;
 }
 
+// missedSet: START list, and use the latest start record (Math.max)
 function missedSet() {
-  const START = ['NEW UPB', 'NEW UBP', 'NEW', 'RETURNED', 'REACTIVATED', 'REINSTATED'];
+  const START = ['NEW UPB', 'NEW UBP', 'NEW', 'RETURNED', 'REACTIVATED', 'REINSTATED', 'MOVED IN', 'RP/MOVED IN'];
   const rep = new Map(), excused = new Map(), start = new Map();
   recs.forEach(r => {
     const id = String(r.IdPubs), n = Number(r.NUMBER), rm = String(r.REMARKS || '').trim().toUpperCase();
-    if (START.includes(rm) || rm.includes('MOVED IN')) start.set(id, Math.min(start.get(id) ?? Infinity, n));
+    if (START.includes(rm) || rm.includes('MOVED IN')) start.set(id, Math.max(start.get(id) ?? -Infinity, n));
     if (!rep.has(id)) { rep.set(id, new Set()); excused.set(id, new Set()); }
     if (T(r.MINISTRY)) rep.get(id).add(n);
     else if (String(r.Note || '').trim()) excused.get(id).add(n);
@@ -922,7 +928,8 @@ function missedSet() {
     const from = start.get(id) ?? -Infinity;
     for (let k = 1; k <= 6; k++) {
       const n = active - k;
-      if (n >= from && missed(n)) { s.add(id); return; }
+      if (n < from) break;
+      if (missed(n)) { s.add(id); return; }
     }
   });
   return s;
@@ -974,7 +981,8 @@ async function closeReport() {
 }
 
 async function autoInactive() {
-  const START = ['NEW UPB', 'NEW UBP', 'NEW', 'RETURNED', 'REACTIVATED', 'REINSTATED'];
+  // autoInactive: START list only
+const START = ['NEW UPB', 'NEW UBP', 'NEW', 'RETURNED', 'REACTIVATED', 'REINSTATED', 'MOVED IN', 'RP/MOVED IN'];
   const start = new Map(), rep = new Map(), has = new Set();
   recs.forEach(r => {
     const id = String(r.IdPubs), n = Number(r.NUMBER), rm = String(r.REMARKS || '').trim().toUpperCase();
